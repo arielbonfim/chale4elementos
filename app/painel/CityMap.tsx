@@ -108,7 +108,7 @@ export default function CityMap({
       mapRef.current = map;
 
       window.L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
         { maxZoom: 18 }
       ).addTo(map);
 
@@ -153,7 +153,7 @@ export default function CityMap({
   return (
     <div
       ref={containerRef}
-      className="h-64 w-full rounded-xl overflow-hidden border border-white/10 bg-[#0b0d0b]"
+      className="h-64 w-full rounded-xl overflow-hidden border border-white/10 bg-[#0b0d0b] [&_.leaflet-tile-pane]:invert [&_.leaflet-tile-pane]:hue-rotate-180 [&_.leaflet-tile-pane]:brightness-95 [&_.leaflet-tile-pane]:contrast-90"
     />
   );
 }
