@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import CityMap from "./CityMap";
+import { Lang, TRANSLATIONS } from "./i18n";
 
 interface AnalyticsData {
   days: number;
@@ -41,14 +42,34 @@ function formatPercent(val: number): string {
   return `${(val * 100).toFixed(1)}%`;
 }
 
-const DEVICE_LABELS: Record<string, string> = {
-  mobile: "Celular",
-  desktop: "Computador",
-  tablet: "Tablet",
-};
+function HelpTip({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span
+      className="relative inline-flex items-center ml-1.5"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="Ajuda"
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-white/25 text-[10px] text-white/60 hover:border-[#c5a880] hover:text-[#c5a880] transition cursor-pointer"
+      >
+        ?
+      </button>
+      {open && (
+        <span className="absolute bottom-full left-1/2 z-50 mb-2 w-56 -translate-x-1/2 rounded-lg border border-white/15 bg-[#111311] px-3 py-2 text-xs font-normal text-white/90 shadow-xl pointer-events-none">
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
 
 export default function PainelClient({ initialAuth }: { initialAuth: boolean }) {
   const [authed, setAuthed] = useState(initialAuth);
+  const [lang, setLang] = useState<Lang>("pt");
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -60,6 +81,54 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
   const [loading, setLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string>("");
   const [fetchError, setFetchError] = useState("");
+
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
+
+  const t = TRANSLATIONS[lang];
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("painel_lang") as Lang | null;
+      if (saved === "pt" || saved === "en") {
+        setLang(saved);
+      } else if (typeof navigator !== "undefined") {
+        setLang(navigator.language.toLowerCase().startsWith("pt") ? "pt" : "en");
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!authed) return;
+    try {
+      if (!localStorage.getItem("painel_tour_done")) {
+        setTourStep(0);
+        setTourOpen(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, [authed]);
+
+  function toggleLang(next: Lang) {
+    setLang(next);
+    try {
+      localStorage.setItem("painel_lang", next);
+    } catch {
+      // ignore
+    }
+  }
+
+  function closeTour() {
+    setTourOpen(false);
+    try {
+      localStorage.setItem("painel_tour_done", "1");
+    } catch {
+      // ignore
+    }
+  }
 
   const loadAnalytics = useCallback(async (period: number, silent = false) => {
     if (!silent) setLoading(true);
@@ -77,18 +146,18 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
       }
       setData(json);
       setLastUpdated(
-        new Date().toLocaleTimeString("pt-BR", {
+        new Date().toLocaleTimeString(lang === "pt" ? "pt-BR" : "en-US", {
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",
         })
       );
     } catch {
-      if (!silent) setFetchError("Não foi possível conectar ao servidor.");
+      if (!silent) setFetchError(t.connError);
     } finally {
       if (!silent) setLoading(false);
     }
-  }, []);
+  }, [lang, t.connError]);
 
   useEffect(() => {
     if (!authed) return;
@@ -112,13 +181,13 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
       });
       const json = await res.json();
       if (!res.ok) {
-        setLoginError(json.error || "Usuário ou senha inválidos.");
+        setLoginError(json.error || t.invalidCreds);
         return;
       }
       setAuthed(true);
       setPassword("");
     } catch {
-      setLoginError("Erro de conexão. Tente novamente.");
+      setLoginError(t.connError);
     } finally {
       setLoggingIn(false);
     }
@@ -134,20 +203,43 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
     return (
       <main className="min-h-screen bg-[#111311] text-[#f4f1ea] flex items-center justify-center px-4">
         <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#181b18] p-8 shadow-2xl">
+          <div className="mb-4 flex justify-end">
+            <div className="flex rounded-lg border border-white/10 bg-[#111311] p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => toggleLang("pt")}
+                className={`px-2 py-0.5 rounded transition cursor-pointer ${
+                  lang === "pt" ? "bg-[#c5a880] text-[#111311] font-medium" : "text-white/60"
+                }`}
+              >
+                PT
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleLang("en")}
+                className={`px-2 py-0.5 rounded transition cursor-pointer ${
+                  lang === "en" ? "bg-[#c5a880] text-[#111311] font-medium" : "text-white/60"
+                }`}
+              >
+                EN
+              </button>
+            </div>
+          </div>
+
           <div className="mb-6 text-center">
             <p className="text-xs uppercase tracking-[0.25em] text-[#c5a880]">
               Chalé 4 Elementos
             </p>
             <h1 className="mt-2 text-2xl font-light tracking-tight">
-              Painel de Estatísticas
+              {t.loginTitle}
             </h1>
-            <p className="mt-1 text-sm text-white/50">Acesso restrito</p>
+            <p className="mt-1 text-sm text-white/50">{t.restrictedAccess}</p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs uppercase tracking-wider text-white/60 mb-1.5">
-                Usuário
+                {t.userLabel}
               </label>
               <input
                 type="text"
@@ -156,13 +248,13 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                 required
                 autoComplete="username"
                 className="w-full rounded-lg border border-white/15 bg-[#111311] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#c5a880] transition"
-                placeholder="Digite seu usuário"
+                placeholder={t.userPlaceholder}
               />
             </div>
 
             <div>
               <label className="block text-xs uppercase tracking-wider text-white/60 mb-1.5">
-                Senha
+                {t.passLabel}
               </label>
               <input
                 type="password"
@@ -171,7 +263,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                 required
                 autoComplete="current-password"
                 className="w-full rounded-lg border border-white/15 bg-[#111311] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#c5a880] transition"
-                placeholder="Digite sua senha"
+                placeholder={t.passPlaceholder}
               />
             </div>
 
@@ -186,7 +278,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
               disabled={loggingIn}
               className="w-full rounded-lg bg-[#c5a880] py-2.5 text-sm font-medium text-[#111311] hover:bg-[#d4ba94] disabled:opacity-50 transition cursor-pointer"
             >
-              {loggingIn ? "Entrando..." : "Entrar"}
+              {loggingIn ? t.entering : t.enter}
             </button>
           </form>
         </div>
@@ -204,6 +296,8 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
     data?.devices.reduce((acc, d) => acc + d.users, 0) ?? 1
   );
 
+  const currentTour = t.tour.steps[tourStep];
+
   return (
     <main className="min-h-screen bg-[#111311] text-[#f4f1ea] px-4 py-8 md:px-8">
       <div className="mx-auto max-w-6xl space-y-8">
@@ -214,16 +308,16 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
               Chalé 4 Elementos
             </p>
             <h1 className="mt-1 text-2xl md:text-3xl font-light tracking-tight">
-              Estatísticas do Site
+              {t.statsTitle}
             </h1>
             {lastUpdated && (
               <p className="mt-1 text-xs text-white/40">
-                Última atualização: {lastUpdated}
+                {t.lastUpdated}: {lastUpdated}
               </p>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               onClick={() => setTab("realtime")}
               className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition cursor-pointer ${
@@ -234,7 +328,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
             >
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>
-                Tempo real: {loading && !data ? "—" : data?.realtimeUsers ?? 0}
+                {t.realtime}: {loading && !data ? "—" : data?.realtimeUsers ?? 0}
               </span>
             </button>
 
@@ -246,7 +340,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                   : "border-white/10 bg-[#181b18] text-white/70 hover:text-white"
               }`}
             >
-              Visão Geral
+              {t.overview}
             </button>
 
             {tab === "geral" && (
@@ -255,13 +349,13 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                   <button
                     key={p}
                     onClick={() => setDays(p)}
-                    className={`px-3 py-1 text-xs rounded-md transition cursor-pointer ${
+                    className={`px-2.5 py-1 text-xs rounded-md transition cursor-pointer ${
                       days === p
                         ? "bg-[#c5a880] text-[#111311] font-medium"
                         : "text-white/60 hover:text-white"
                     }`}
                   >
-                    {p} dias
+                    {p === 7 ? t.days7 : p === 30 ? t.days30 : t.days90}
                   </button>
                 ))}
               </div>
@@ -270,16 +364,45 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
             <button
               onClick={() => loadAnalytics(days)}
               disabled={loading}
-              className="rounded-lg border border-white/10 bg-[#181b18] px-3.5 py-2 text-xs text-white/80 hover:border-white/25 transition cursor-pointer disabled:opacity-50"
+              className="rounded-lg border border-white/10 bg-[#181b18] px-3 py-1.5 text-xs text-white/80 hover:border-white/25 transition cursor-pointer disabled:opacity-50"
             >
-              {loading ? "Atualizando..." : "Atualizar"}
+              {loading ? t.refreshing : t.refresh}
             </button>
 
             <button
-              onClick={handleLogout}
-              className="rounded-lg border border-white/10 px-3.5 py-2 text-xs text-white/60 hover:text-white hover:border-white/25 transition cursor-pointer"
+              onClick={() => {
+                setTourStep(0);
+                setTourOpen(true);
+              }}
+              className="rounded-lg border border-white/10 bg-[#181b18] px-3 py-1.5 text-xs text-white/80 hover:border-[#c5a880] transition cursor-pointer"
             >
-              Sair
+              {t.tutorial}
+            </button>
+
+            <div className="flex rounded-lg border border-white/10 bg-[#181b18] p-0.5 text-[11px]">
+              <button
+                onClick={() => toggleLang("pt")}
+                className={`px-2 py-1 rounded transition cursor-pointer ${
+                  lang === "pt" ? "bg-[#c5a880] text-[#111311] font-medium" : "text-white/60"
+                }`}
+              >
+                PT
+              </button>
+              <button
+                onClick={() => toggleLang("en")}
+                className={`px-2 py-1 rounded transition cursor-pointer ${
+                  lang === "en" ? "bg-[#c5a880] text-[#111311] font-medium" : "text-white/60"
+                }`}
+              >
+                EN
+              </button>
+            </div>
+
+            <button
+              onClick={handleLogout}
+              className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/60 hover:text-white hover:border-white/25 transition cursor-pointer"
+            >
+              {t.logout}
             </button>
           </div>
         </header>
@@ -294,9 +417,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
           <div className="space-y-6">
             <section className="grid gap-4 md:grid-cols-3">
               <div className="rounded-2xl border border-emerald-500/20 bg-[#181b18] p-6">
-                <p className="text-xs text-white/50">
-                  Usuários ativos nos últimos 30 minutos
-                </p>
+                <p className="text-xs text-white/50">{t.active30m}</p>
                 <p className="mt-2 text-4xl font-light text-emerald-400">
                   {loading && !data ? "—" : data?.realtime.activeUsers ?? 0}
                 </p>
@@ -304,9 +425,9 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
               <div className="md:col-span-2 rounded-2xl border border-white/10 bg-[#181b18] p-6">
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-sm font-medium text-white/80">
-                    Usuários ativos por minuto (últimos 30 min)
+                    {t.activePerMin}
                   </h2>
-                  <span className="text-xs text-white/40">Tempo real</span>
+                  <span className="text-xs text-white/40">{t.realtimeLabel}</span>
                 </div>
                 <div className="flex h-28 items-end gap-1 pt-2">
                   {(data?.realtime.minutes ?? []).map((m) => {
@@ -317,7 +438,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                     return (
                       <div
                         key={m.label}
-                        title={`${m.label}: ${m.users} usuário(s)`}
+                        title={`${m.label}: ${m.users}`}
                         className="flex flex-1 flex-col items-center justify-end h-full"
                       >
                         <div
@@ -333,15 +454,16 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                 <div className="mt-1 flex justify-between text-[10px] text-white/40">
                   <span>-29 min</span>
                   <span>-15 min</span>
-                  <span>agora</span>
+                  <span>{t.now}</span>
                 </div>
               </div>
             </section>
 
             <section className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-sm font-medium text-white/80">
-                  Mapa de visitantes em tempo real
+                <h2 className="text-sm font-medium text-white/80 flex items-center">
+                  {t.realtimeMap}
+                  <HelpTip text={t.tips.map} />
                 </h2>
                 <span className="text-xs text-white/40">OpenStreetMap</span>
               </div>
@@ -350,11 +472,12 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
 
             <section className="grid gap-6 md:grid-cols-3">
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
-                <h2 className="mb-4 text-sm font-medium text-white/80">
-                  Eventos em tempo real
+                <h2 className="mb-4 text-sm font-medium text-white/80 flex items-center">
+                  {t.realtimeEvents}
+                  <HelpTip text={t.tips.events} />
                 </h2>
                 {!data || data.realtime.events.length === 0 ? (
-                  <p className="text-xs text-white/40">Sem eventos nos últimos 30 min.</p>
+                  <p className="text-xs text-white/40">{t.noEvents30m}</p>
                 ) : (
                   <ul className="space-y-3 text-sm">
                     {data.realtime.events.map((ev) => (
@@ -373,11 +496,12 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
-                <h2 className="mb-4 text-sm font-medium text-white/80">
-                  Páginas em tempo real
+                <h2 className="mb-4 text-sm font-medium text-white/80 flex items-center">
+                  {t.realtimePages}
+                  <HelpTip text={t.tips.pages} />
                 </h2>
                 {!data || data.realtime.pages.length === 0 ? (
-                  <p className="text-xs text-white/40">Sem visualizações nos últimos 30 min.</p>
+                  <p className="text-xs text-white/40">{t.noViews30m}</p>
                 ) : (
                   <ul className="space-y-3 text-sm">
                     {data.realtime.pages.map((p) => (
@@ -396,11 +520,12 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
-                <h2 className="mb-4 text-sm font-medium text-white/80">
-                  Cidades em tempo real
+                <h2 className="mb-4 text-sm font-medium text-white/80 flex items-center">
+                  {t.realtimeCities}
+                  <HelpTip text={t.tips.cities} />
                 </h2>
                 {!data || data.realtime.cities.length === 0 ? (
-                  <p className="text-xs text-white/40">Sem localização nos últimos 30 min.</p>
+                  <p className="text-xs text-white/40">{t.noCities30m}</p>
                 ) : (
                   <ul className="space-y-3 text-sm">
                     {data.realtime.cities.map((c) => (
@@ -424,43 +549,64 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
             {/* KPI Cards */}
             <section className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-7">
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
-                <p className="text-xs text-white/50">Visitantes</p>
+                <p className="text-xs text-white/50 flex items-center">
+                  {t.visitors}
+                  <HelpTip text={t.tips.visitors} />
+                </p>
                 <p className="mt-2 text-2xl font-light text-[#c5a880]">
                   {loading && !data ? "—" : data?.summary.activeUsers.toLocaleString("pt-BR") ?? 0}
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
-                <p className="text-xs text-white/50">Novos</p>
+                <p className="text-xs text-white/50 flex items-center">
+                  {t.newUsers}
+                  <HelpTip text={t.tips.newUsers} />
+                </p>
                 <p className="mt-2 text-2xl font-light">
                   {loading && !data ? "—" : data?.summary.newUsers.toLocaleString("pt-BR") ?? 0}
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
-                <p className="text-xs text-white/50">Visualizações</p>
+                <p className="text-xs text-white/50 flex items-center">
+                  {t.pageViews}
+                  <HelpTip text={t.tips.pageViews} />
+                </p>
                 <p className="mt-2 text-2xl font-light">
                   {loading && !data ? "—" : data?.summary.pageViews.toLocaleString("pt-BR") ?? 0}
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
-                <p className="text-xs text-white/50">Sessões</p>
+                <p className="text-xs text-white/50 flex items-center">
+                  {t.sessions}
+                  <HelpTip text={t.tips.sessions} />
+                </p>
                 <p className="mt-2 text-2xl font-light">
                   {loading && !data ? "—" : data?.summary.sessions.toLocaleString("pt-BR") ?? 0}
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
-                <p className="text-xs text-white/50">Eventos</p>
+                <p className="text-xs text-white/50 flex items-center">
+                  {t.events}
+                  <HelpTip text={t.tips.events} />
+                </p>
                 <p className="mt-2 text-2xl font-light">
                   {loading && !data ? "—" : data?.summary.eventCount.toLocaleString("pt-BR") ?? 0}
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
-                <p className="text-xs text-white/50">Tempo médio</p>
+                <p className="text-xs text-white/50 flex items-center">
+                  {t.avgTime}
+                  <HelpTip text={t.tips.avgTime} />
+                </p>
                 <p className="mt-2 text-2xl font-light">
                   {loading && !data ? "—" : formatDuration(data?.summary.avgSessionDuration ?? 0)}
                 </p>
               </div>
               <div className="col-span-2 sm:col-span-1 rounded-2xl border border-white/10 bg-[#181b18] p-4">
-                <p className="text-xs text-white/50">Rejeição</p>
+                <p className="text-xs text-white/50 flex items-center">
+                  {t.bounceRate}
+                  <HelpTip text={t.tips.bounceRate} />
+                </p>
                 <p className="mt-2 text-2xl font-light">
                   {loading && !data ? "—" : formatPercent(data?.summary.bounceRate ?? 0)}
                 </p>
@@ -471,16 +617,14 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
             <section className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-sm font-medium text-white/80">
-                  Visualizações por dia (últimos {days} dias)
+                  {t.dailyViews(days)}
                 </h2>
                 <span className="text-xs text-white/40">GA4</span>
               </div>
 
               {!data || data.daily.length === 0 ? (
                 <p className="py-12 text-center text-sm text-white/40">
-                  {loading
-                    ? "Carregando gráfico..."
-                    : "Ainda não há dados históricos neste período. Use a aba Tempo real acima para ver acessos imediatos."}
+                  {loading ? t.loadingChart : t.noHistData}
                 </p>
               ) : (
                 <div className="flex h-48 items-end gap-1.5 overflow-x-auto pt-4">
@@ -490,7 +634,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                       <div
                         key={d.date}
                         className="group flex flex-1 min-w-[14px] flex-col items-center gap-1.5"
-                        title={`${d.date}: ${d.views} visualizações (${d.users} visitantes)`}
+                        title={`${d.date}: ${d.views} ${t.viewsUnit} (${d.users} ${t.visitorsUnit})`}
                       >
                         <div className="relative flex w-full flex-1 items-end justify-center">
                           <div
@@ -511,11 +655,12 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
             {/* Bottom Grid */}
             <section className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
-                <h2 className="mb-4 text-sm font-medium text-white/80">
-                  Origem do tráfego
+                <h2 className="mb-4 text-sm font-medium text-white/80 flex items-center">
+                  {t.trafficSources}
+                  <HelpTip text={t.tips.sources} />
                 </h2>
                 {!data || data.sources.length === 0 ? (
-                  <p className="text-xs text-white/40">Sem dados no período.</p>
+                  <p className="text-xs text-white/40">{t.noDataPeriod}</p>
                 ) : (
                   <ul className="space-y-3 text-sm">
                     {data.sources.map((s) => (
@@ -525,7 +670,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                       >
                         <span className="truncate text-white/80 pr-2">{s.source}</span>
                         <span className="text-xs text-[#c5a880] shrink-0">
-                          {s.sessions} sessões
+                          {s.sessions} {t.sessionsUnit}
                         </span>
                       </li>
                     ))}
@@ -534,11 +679,12 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
-                <h2 className="mb-4 text-sm font-medium text-white/80">
-                  Páginas mais acessadas
+                <h2 className="mb-4 text-sm font-medium text-white/80 flex items-center">
+                  {t.topPages}
+                  <HelpTip text={t.tips.pages} />
                 </h2>
                 {!data || data.pages.length === 0 ? (
-                  <p className="text-xs text-white/40">Sem dados no período.</p>
+                  <p className="text-xs text-white/40">{t.noDataPeriod}</p>
                 ) : (
                   <ul className="space-y-3 text-sm">
                     {data.pages.map((p) => (
@@ -548,7 +694,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                       >
                         <span className="truncate text-white/80 pr-2">{p.path}</span>
                         <span className="text-xs text-[#c5a880] shrink-0">
-                          {p.views} views
+                          {p.views} {t.viewsUnit}
                         </span>
                       </li>
                     ))}
@@ -557,11 +703,12 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
-                <h2 className="mb-4 text-sm font-medium text-white/80">
-                  Dispositivos
+                <h2 className="mb-4 text-sm font-medium text-white/80 flex items-center">
+                  {t.devices}
+                  <HelpTip text={t.tips.devices} />
                 </h2>
                 {!data || data.devices.length === 0 ? (
-                  <p className="text-xs text-white/40">Sem dados no período.</p>
+                  <p className="text-xs text-white/40">{t.noDataPeriod}</p>
                 ) : (
                   <div className="space-y-4">
                     {data.devices.map((dev) => {
@@ -570,7 +717,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                         <div key={dev.device}>
                           <div className="mb-1 flex justify-between text-xs">
                             <span className="text-white/80">
-                              {DEVICE_LABELS[dev.device] || dev.device}
+                              {t.devicesMap[dev.device] || dev.device}
                             </span>
                             <span className="text-white/50">
                               {dev.users} ({pct}%)
@@ -590,11 +737,12 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
-                <h2 className="mb-4 text-sm font-medium text-white/80">
-                  Principais cidades
+                <h2 className="mb-4 text-sm font-medium text-white/80 flex items-center">
+                  {t.topCities}
+                  <HelpTip text={t.tips.cities} />
                 </h2>
                 {!data || data.cities.length === 0 ? (
-                  <p className="text-xs text-white/40">Sem dados no período.</p>
+                  <p className="text-xs text-white/40">{t.noDataPeriod}</p>
                 ) : (
                   <ul className="space-y-3 text-sm">
                     {data.cities.map((c) => (
@@ -604,7 +752,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                       >
                         <span className="truncate text-white/80 pr-2">{c.city}</span>
                         <span className="text-xs text-[#c5a880] shrink-0">
-                          {c.users} visitantes
+                          {c.users} {t.visitorsUnit}
                         </span>
                       </li>
                     ))}
@@ -613,11 +761,12 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6 md:col-span-2">
-                <h2 className="mb-4 text-sm font-medium text-white/80">
-                  Eventos registrados
+                <h2 className="mb-4 text-sm font-medium text-white/80 flex items-center">
+                  {t.registeredEvents}
+                  <HelpTip text={t.tips.eventsList} />
                 </h2>
                 {!data || data.events.length === 0 ? (
-                  <p className="text-xs text-white/40">Sem dados no período.</p>
+                  <p className="text-xs text-white/40">{t.noDataPeriod}</p>
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2">
                     {data.events.map((ev) => (
@@ -634,10 +783,12 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                   </div>
                 )}
               </div>
+
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6 md:col-span-2 lg:col-span-3">
                 <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-sm font-medium text-white/80">
-                    Mapa de visitantes (últimos {days} dias)
+                  <h2 className="text-sm font-medium text-white/80 flex items-center">
+                    {t.visitorMap(days)}
+                    <HelpTip text={t.tips.map} />
                   </h2>
                   <span className="text-xs text-white/40">OpenStreetMap</span>
                 </div>
@@ -647,6 +798,53 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
           </>
         )}
       </div>
+
+      {/* Guided Tutorial Modal */}
+      {tourOpen && currentTour && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#181b18] p-6 shadow-2xl">
+            <div className="flex items-center justify-between text-xs text-white/40">
+              <span>{t.tour.stepOf(tourStep + 1, t.tour.steps.length)}</span>
+              <button
+                onClick={closeTour}
+                className="hover:text-white transition cursor-pointer"
+              >
+                {t.tour.skip}
+              </button>
+            </div>
+            <h3 className="mt-3 text-lg font-medium text-[#c5a880]">
+              {currentTour.title}
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-white/80">
+              {currentTour.desc}
+            </p>
+            <div className="mt-6 flex items-center justify-between">
+              <button
+                onClick={() => setTourStep((s) => Math.max(0, s - 1))}
+                disabled={tourStep === 0}
+                className="rounded-lg border border-white/10 px-3.5 py-2 text-xs text-white/70 hover:text-white disabled:opacity-30 transition cursor-pointer"
+              >
+                {t.tour.prev}
+              </button>
+              {tourStep < t.tour.steps.length - 1 ? (
+                <button
+                  onClick={() => setTourStep((s) => s + 1)}
+                  className="rounded-lg bg-[#c5a880] px-4 py-2 text-xs font-medium text-[#111311] hover:bg-[#d4ba94] transition cursor-pointer"
+                >
+                  {t.tour.next}
+                </button>
+              ) : (
+                <button
+                  onClick={closeTour}
+                  className="rounded-lg bg-[#c5a880] px-4 py-2 text-xs font-medium text-[#111311] hover:bg-[#d4ba94] transition cursor-pointer"
+                >
+                  {t.tour.finish}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
