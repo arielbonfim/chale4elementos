@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import AnalyticsTracker from "@/components/AnalyticsTracker";
 
 export const metadata: Metadata = {
   title: "Chalé 4 Elementos | Refúgio em Teresópolis, Serra Fluminense",
@@ -56,6 +57,7 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
+        <AnalyticsTracker />
         {children}
       </body>
     </html>

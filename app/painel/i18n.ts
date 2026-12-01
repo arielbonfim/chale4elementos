@@ -23,8 +23,9 @@ export const TRANSLATIONS = {
     refreshing: "Atualizando...",
     tutorial: "Tutorial",
     logout: "Sair",
+    promoTitle: "Indique e ganhe 3 meses grátis • Válido até 20 de dezembro",
     promoBanner:
-      "Neste mês, indique-nos e ganhe 3 meses de mensalidade grátis. Indique nossos serviços e se o negócio fechar, você não paga mensalidade por 3 meses. Válido até 20 de dezembro.",
+      "Indique nossos serviços para outro negócio e, se o contrato fechar, você não paga mensalidade por 3 meses.",
     madeBy: "Feito por Bonfim",
     active30m: "Usuários ativos nos últimos 30 minutos",
     activePerMin: "Usuários ativos por minuto (últimos 30 min)",
@@ -126,8 +127,9 @@ export const TRANSLATIONS = {
     refreshing: "Refreshing...",
     tutorial: "Tutorial",
     logout: "Sign out",
+    promoTitle: "Refer & get 3 months free • Valid until December 20",
     promoBanner:
-      "Refer us this month and get 3 months of free monthly service. Refer our services and if the deal closes, you pay no monthly fee for 3 months. Valid until December 20.",
+      "Refer our services to another business and, once the deal closes, your next 3 months are on us.",
     madeBy: "By Bonfim",
     active30m: "Active users in the last 30 minutes",
     activePerMin: "Active users per minute (last 30 min)",

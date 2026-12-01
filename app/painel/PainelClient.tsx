@@ -24,7 +24,7 @@ interface AnalyticsData {
     bounceRate: number;
   };
   daily: { date: string; users: number; views: number }[];
-  pages: { path: string; views: number; users: number }[];
+  pages: { path: string; views: number; users: number; avgTime?: number }[];
   sources: { source: string; sessions: number; users: number }[];
   devices: { device: string; users: number }[];
   cities: { city: string; users: number }[];
@@ -302,8 +302,13 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
     <main className="min-h-screen bg-[#111311] text-[#f4f1ea] px-4 py-8 md:px-8 flex flex-col">
       <div className="mx-auto w-full max-w-6xl space-y-8 flex-1">
         {/* Promo Banner */}
-        <div className="rounded-xl border border-[#c5a880]/30 bg-[#c5a880]/10 px-4 py-3 text-center text-xs sm:text-sm text-[#f4f1ea]">
-          {t.promoBanner}
+        <div className="rounded-xl border border-[#c5a880]/30 bg-[#c5a880]/10 px-5 py-3.5 text-center">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#c5a880]">
+            {t.promoTitle}
+          </p>
+          <p className="mt-1 text-xs sm:text-sm text-[#f4f1ea]/85">
+            {t.promoBanner}
+          </p>
         </div>
 
         {/* Header */}
@@ -700,6 +705,9 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                         <span className="truncate text-white/80 pr-2">{p.path}</span>
                         <span className="text-xs text-[#c5a880] shrink-0">
                           {p.views} {t.viewsUnit}
+                          {typeof p.avgTime === "number" && p.avgTime > 0
+                            ? ` · ${formatDuration(p.avgTime)}`
+                            : ""}
                         </span>
                       </li>
                     ))}

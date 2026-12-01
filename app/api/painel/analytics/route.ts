@@ -78,7 +78,11 @@ export async function GET(request: Request) {
         property,
         dateRanges: [dateRange],
         dimensions: [{ name: "pagePath" }],
-        metrics: [{ name: "screenPageViews" }, { name: "activeUsers" }],
+        metrics: [
+          { name: "screenPageViews" },
+          { name: "activeUsers" },
+          { name: "userEngagementDuration" },
+        ],
         orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
         limit: 10,
       }),
@@ -176,11 +180,17 @@ export async function GET(request: Request) {
       };
     });
 
-    const pages = (pagesRes[0].rows ?? []).map((row) => ({
-      path: row.dimensionValues?.[0]?.value ?? "/",
-      views: Number(row.metricValues?.[0]?.value ?? 0),
-      users: Number(row.metricValues?.[1]?.value ?? 0),
-    }));
+    const pages = (pagesRes[0].rows ?? []).map((row) => {
+      const views = Number(row.metricValues?.[0]?.value ?? 0);
+      const users = Number(row.metricValues?.[1]?.value ?? 0);
+      const engagement = Number(row.metricValues?.[2]?.value ?? 0);
+      return {
+        path: row.dimensionValues?.[0]?.value ?? "/",
+        views,
+        users,
+        avgTime: users > 0 ? engagement / users : 0,
+      };
+    });
 
     const sources = (sourcesRes[0].rows ?? []).map((row) => ({
       source: row.dimensionValues?.[0]?.value || "(direto)",
