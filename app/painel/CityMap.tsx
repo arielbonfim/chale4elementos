@@ -38,8 +38,15 @@ declare global {
 
 const geoCache = new Map<string, [number, number] | null>();
 
+const CITY_COORDS: Record<string, [number, number]> = {
+  teresopolis: [-22.4123, -42.9653], // Várzea (Centro urbano)
+  "teresópolis": [-22.4123, -42.9653],
+};
+
 async function geocodeCity(city: string): Promise<[number, number] | null> {
   if (!city || city === "(not set)" || city === "(não definida)") return null;
+  const normalized = city.trim().toLowerCase();
+  if (CITY_COORDS[normalized]) return CITY_COORDS[normalized];
   if (geoCache.has(city)) return geoCache.get(city) ?? null;
 
   try {
