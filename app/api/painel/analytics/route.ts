@@ -40,64 +40,127 @@ export async function GET(request: Request) {
   try {
     const client = getClient();
 
-    const [summaryRes, dailyRes, pagesRes, sourcesRes, devicesRes, realtimeRes] =
-      await Promise.all([
-        client.runReport({
+    const [
+      summaryRes,
+      dailyRes,
+      pagesRes,
+      sourcesRes,
+      devicesRes,
+      citiesRes,
+      eventsRes,
+      realtimeRes,
+      realtimeMinutesRes,
+      realtimeEventsRes,
+      realtimePagesRes,
+      realtimeCitiesRes,
+    ] = await Promise.all([
+      client.runReport({
+        property,
+        dateRanges: [dateRange],
+        metrics: [
+          { name: "activeUsers" },
+          { name: "newUsers" },
+          { name: "screenPageViews" },
+          { name: "sessions" },
+          { name: "eventCount" },
+          { name: "averageSessionDuration" },
+          { name: "bounceRate" },
+        ],
+      }),
+      client.runReport({
+        property,
+        dateRanges: [dateRange],
+        dimensions: [{ name: "date" }],
+        metrics: [{ name: "activeUsers" }, { name: "screenPageViews" }],
+        orderBys: [{ dimension: { dimensionName: "date" } }],
+      }),
+      client.runReport({
+        property,
+        dateRanges: [dateRange],
+        dimensions: [{ name: "pagePath" }],
+        metrics: [{ name: "screenPageViews" }, { name: "activeUsers" }],
+        orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
+        limit: 10,
+      }),
+      client.runReport({
+        property,
+        dateRanges: [dateRange],
+        dimensions: [{ name: "sessionSource" }],
+        metrics: [{ name: "sessions" }, { name: "activeUsers" }],
+        orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+        limit: 10,
+      }),
+      client.runReport({
+        property,
+        dateRanges: [dateRange],
+        dimensions: [{ name: "deviceCategory" }],
+        metrics: [{ name: "activeUsers" }],
+        orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }],
+      }),
+      client.runReport({
+        property,
+        dateRanges: [dateRange],
+        dimensions: [{ name: "city" }],
+        metrics: [{ name: "activeUsers" }],
+        orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }],
+        limit: 10,
+      }),
+      client.runReport({
+        property,
+        dateRanges: [dateRange],
+        dimensions: [{ name: "eventName" }],
+        metrics: [{ name: "eventCount" }],
+        orderBys: [{ metric: { metricName: "eventCount" }, desc: true }],
+        limit: 10,
+      }),
+      client
+        .runRealtimeReport({
           property,
-          dateRanges: [dateRange],
-          metrics: [
-            { name: "activeUsers" },
-            { name: "screenPageViews" },
-            { name: "sessions" },
-            { name: "averageSessionDuration" },
-            { name: "bounceRate" },
-          ],
-        }),
-        client.runReport({
-          property,
-          dateRanges: [dateRange],
-          dimensions: [{ name: "date" }],
-          metrics: [{ name: "activeUsers" }, { name: "screenPageViews" }],
-          orderBys: [{ dimension: { dimensionName: "date" } }],
-        }),
-        client.runReport({
-          property,
-          dateRanges: [dateRange],
-          dimensions: [{ name: "pagePath" }],
-          metrics: [{ name: "screenPageViews" }, { name: "activeUsers" }],
-          orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
-          limit: 8,
-        }),
-        client.runReport({
-          property,
-          dateRanges: [dateRange],
-          dimensions: [{ name: "sessionSource" }],
-          metrics: [{ name: "sessions" }, { name: "activeUsers" }],
-          orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
-          limit: 8,
-        }),
-        client.runReport({
-          property,
-          dateRanges: [dateRange],
-          dimensions: [{ name: "deviceCategory" }],
           metrics: [{ name: "activeUsers" }],
-          orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }],
-        }),
-        client
-          .runRealtimeReport({
-            property,
-            metrics: [{ name: "activeUsers" }],
-          })
-          .catch(() => [{ rows: [] }]),
-      ]);
+        })
+        .catch(() => [{ rows: [] }]),
+      client
+        .runRealtimeReport({
+          property,
+          dimensions: [{ name: "minutesAgo" }],
+          metrics: [{ name: "activeUsers" }],
+        })
+        .catch(() => [{ rows: [] }]),
+      client
+        .runRealtimeReport({
+          property,
+          dimensions: [{ name: "eventName" }],
+          metrics: [{ name: "eventCount" }],
+          limit: 10,
+        })
+        .catch(() => [{ rows: [] }]),
+      client
+        .runRealtimeReport({
+          property,
+          dimensions: [{ name: "unifiedScreenName" }],
+          metrics: [{ name: "screenPageViews" }],
+          limit: 10,
+        })
+        .catch(() => [{ rows: [] }]),
+      client
+        .runRealtimeReport({
+          property,
+          dimensions: [{ name: "city" }],
+          metrics: [{ name: "activeUsers" }],
+          limit: 10,
+        })
+        .catch(() => [{ rows: [] }]),
+    ]);
 
     const summaryRow = summaryRes[0].rows?.[0]?.metricValues ?? [];
     const summary = {
       activeUsers: Number(summaryRow[0]?.value ?? 0),
-      pageViews: Number(summaryRow[1]?.value ?? 0),
-      sessions: Number(summaryRow[2]?.value ?? 0),
-      avgSessionDuration: Number(summaryRow[3]?.value ?? 0),
-      bounceRate: Number(summaryRow[4]?.value ?? 0),
+      newUsers: Number(summaryRow[1]?.value ?? 0),
+      pageViews: Number(summaryRow[2]?.value ?? 0),
+      sessions: Number(summaryRow[3]?.value ?? 0),
+      eventCount: Number(summaryRow[4]?.value ?? 0),
+      avgSessionDuration: Number(summaryRow[5]?.value ?? 0),
+      bounceRate: Number(summaryRow[6]?.value ?? 0),
     };
 
     const daily = (dailyRes[0].rows ?? []).map((row) => {
@@ -130,18 +193,65 @@ export async function GET(request: Request) {
       users: Number(row.metricValues?.[0]?.value ?? 0),
     }));
 
+    const cities = (citiesRes[0].rows ?? []).map((row) => ({
+      city: row.dimensionValues?.[0]?.value || "(não definida)",
+      users: Number(row.metricValues?.[0]?.value ?? 0),
+    }));
+
+    const events = (eventsRes[0].rows ?? []).map((row) => ({
+      name: row.dimensionValues?.[0]?.value ?? "",
+      count: Number(row.metricValues?.[0]?.value ?? 0),
+    }));
+
     const realtimeUsers = Number(
       realtimeRes[0].rows?.[0]?.metricValues?.[0]?.value ?? 0
     );
 
+    const minuteMap = new Map<number, number>();
+    for (const row of realtimeMinutesRes[0].rows ?? []) {
+      const m = Number(row.dimensionValues?.[0]?.value ?? 0);
+      minuteMap.set(m, Number(row.metricValues?.[0]?.value ?? 0));
+    }
+    const realtimeMinutes = Array.from({ length: 30 }, (_, i) => {
+      const minsAgo = 29 - i;
+      return {
+        label: minsAgo === 0 ? "agora" : `-${minsAgo}m`,
+        users: minuteMap.get(minsAgo) ?? 0,
+      };
+    });
+
+    const realtimeEvents = (realtimeEventsRes[0].rows ?? []).map((row) => ({
+      name: row.dimensionValues?.[0]?.value ?? "",
+      count: Number(row.metricValues?.[0]?.value ?? 0),
+    }));
+
+    const realtimePages = (realtimePagesRes[0].rows ?? []).map((row) => ({
+      title: row.dimensionValues?.[0]?.value ?? "/",
+      views: Number(row.metricValues?.[0]?.value ?? 0),
+    }));
+
+    const realtimeCities = (realtimeCitiesRes[0].rows ?? []).map((row) => ({
+      city: row.dimensionValues?.[0]?.value || "(não definida)",
+      users: Number(row.metricValues?.[0]?.value ?? 0),
+    }));
+
     return NextResponse.json({
       days,
       realtimeUsers,
+      realtime: {
+        activeUsers: realtimeUsers,
+        minutes: realtimeMinutes,
+        events: realtimeEvents,
+        pages: realtimePages,
+        cities: realtimeCities,
+      },
       summary,
       daily,
       pages,
       sources,
       devices,
+      cities,
+      events,
     });
   } catch (err: unknown) {
     const message =

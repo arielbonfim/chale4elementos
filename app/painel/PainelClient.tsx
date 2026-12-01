@@ -5,10 +5,19 @@ import { useEffect, useState, useCallback } from "react";
 interface AnalyticsData {
   days: number;
   realtimeUsers: number;
+  realtime: {
+    activeUsers: number;
+    minutes: { label: string; users: number }[];
+    events: { name: string; count: number }[];
+    pages: { title: string; views: number }[];
+    cities: { city: string; users: number }[];
+  };
   summary: {
     activeUsers: number;
+    newUsers: number;
     pageViews: number;
     sessions: number;
+    eventCount: number;
     avgSessionDuration: number;
     bounceRate: number;
   };
@@ -16,6 +25,8 @@ interface AnalyticsData {
   pages: { path: string; views: number; users: number }[];
   sources: { source: string; sessions: number; users: number }[];
   devices: { device: string; users: number }[];
+  cities: { city: string; users: number }[];
+  events: { name: string; count: number }[];
 }
 
 function formatDuration(seconds: number): string {
@@ -42,6 +53,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
 
+  const [tab, setTab] = useState<"geral" | "realtime">("geral");
   const [days, setDays] = useState<7 | 30 | 90>(30);
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -116,9 +128,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
             <h1 className="mt-2 text-2xl font-light tracking-tight">
               Painel de Estatísticas
             </h1>
-            <p className="mt-1 text-sm text-white/50">
-              Acesso restrito
-            </p>
+            <p className="mt-1 text-sm text-white/50">Acesso restrito</p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
@@ -171,9 +181,10 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
     );
   }
 
-  const maxDailyViews = Math.max(
+  const maxDailyViews = Math.max(1, ...(data?.daily.map((d) => d.views) ?? [1]));
+  const maxMinuteUsers = Math.max(
     1,
-    ...(data?.daily.map((d) => d.views) ?? [1])
+    ...(data?.realtime.minutes.map((m) => m.users) ?? [1])
   );
   const totalDeviceUsers = Math.max(
     1,
@@ -195,28 +206,48 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-3 py-1.5 text-xs text-emerald-300">
+            <button
+              onClick={() => setTab("realtime")}
+              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition cursor-pointer ${
+                tab === "realtime"
+                  ? "border-emerald-400 bg-emerald-950/60 text-emerald-200 font-medium"
+                  : "border-emerald-500/30 bg-emerald-950/30 text-emerald-300 hover:border-emerald-400/60"
+              }`}
+            >
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>
-                {loading && !data ? "—" : data?.realtimeUsers ?? 0} online agora
+                Tempo real: {loading && !data ? "—" : data?.realtimeUsers ?? 0}
               </span>
-            </div>
+            </button>
 
-            <div className="flex rounded-lg border border-white/10 bg-[#181b18] p-1">
-              {([7, 30, 90] as const).map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setDays(p)}
-                  className={`px-3 py-1.5 text-xs rounded-md transition cursor-pointer ${
-                    days === p
-                      ? "bg-[#c5a880] text-[#111311] font-medium"
-                      : "text-white/60 hover:text-white"
-                  }`}
-                >
-                  {p} dias
-                </button>
-              ))}
-            </div>
+            <button
+              onClick={() => setTab("geral")}
+              className={`rounded-lg border px-3 py-1.5 text-xs transition cursor-pointer ${
+                tab === "geral"
+                  ? "border-[#c5a880] bg-[#c5a880] text-[#111311] font-medium"
+                  : "border-white/10 bg-[#181b18] text-white/70 hover:text-white"
+              }`}
+            >
+              Visão Geral
+            </button>
+
+            {tab === "geral" && (
+              <div className="flex rounded-lg border border-white/10 bg-[#181b18] p-1">
+                {([7, 30, 90] as const).map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => setDays(p)}
+                    className={`px-3 py-1 text-xs rounded-md transition cursor-pointer ${
+                      days === p
+                        ? "bg-[#c5a880] text-[#111311] font-medium"
+                        : "text-white/60 hover:text-white"
+                    }`}
+                  >
+                    {p} dias
+                  </button>
+                ))}
+              </div>
+            )}
 
             <button
               onClick={() => loadAnalytics(days)}
@@ -241,169 +272,343 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
           </div>
         )}
 
-        {/* KPI Cards */}
-        <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-          <div className="rounded-2xl border border-white/10 bg-[#181b18] p-5">
-            <p className="text-xs text-white/50">Visitantes únicos</p>
-            <p className="mt-2 text-2xl md:text-3xl font-light text-[#c5a880]">
-              {loading && !data ? "—" : data?.summary.activeUsers.toLocaleString("pt-BR") ?? 0}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#181b18] p-5">
-            <p className="text-xs text-white/50">Visualizações</p>
-            <p className="mt-2 text-2xl md:text-3xl font-light">
-              {loading && !data ? "—" : data?.summary.pageViews.toLocaleString("pt-BR") ?? 0}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#181b18] p-5">
-            <p className="text-xs text-white/50">Sessões</p>
-            <p className="mt-2 text-2xl md:text-3xl font-light">
-              {loading && !data ? "—" : data?.summary.sessions.toLocaleString("pt-BR") ?? 0}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#181b18] p-5">
-            <p className="text-xs text-white/50">Tempo médio</p>
-            <p className="mt-2 text-2xl md:text-3xl font-light">
-              {loading && !data
-                ? "—"
-                : formatDuration(data?.summary.avgSessionDuration ?? 0)}
-            </p>
-          </div>
-          <div className="col-span-2 lg:col-span-1 rounded-2xl border border-white/10 bg-[#181b18] p-5">
-            <p className="text-xs text-white/50">Taxa de rejeição</p>
-            <p className="mt-2 text-2xl md:text-3xl font-light">
-              {loading && !data
-                ? "—"
-                : formatPercent(data?.summary.bounceRate ?? 0)}
-            </p>
-          </div>
-        </section>
-
-        {/* Daily Chart */}
-        <section className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-medium text-white/80">
-              Visualizações por dia (últimos {days} dias)
-            </h2>
-            <span className="text-xs text-white/40">GA4</span>
-          </div>
-
-          {!data || data.daily.length === 0 ? (
-            <p className="py-12 text-center text-sm text-white/40">
-              {loading
-                ? "Carregando gráfico..."
-                : "Ainda não há dados registrados neste período. Como a tag acabou de ser instalada, os primeiros acessos aparecerão aqui em breve."}
-            </p>
-          ) : (
-            <div className="flex h-48 items-end gap-1.5 overflow-x-auto pt-4">
-              {data.daily.map((d) => {
-                const heightPct = Math.max(4, Math.round((d.views / maxDailyViews) * 100));
-                return (
-                  <div
-                    key={d.date}
-                    className="group flex flex-1 min-w-[14px] flex-col items-center gap-1.5"
-                    title={`${d.date}: ${d.views} visualizações (${d.users} visitantes)`}
-                  >
-                    <div className="relative flex w-full flex-1 items-end justify-center">
+        {tab === "realtime" ? (
+          <div className="space-y-6">
+            <section className="grid gap-4 md:grid-cols-3">
+              <div className="rounded-2xl border border-emerald-500/20 bg-[#181b18] p-6">
+                <p className="text-xs text-white/50">
+                  Usuários ativos nos últimos 30 minutos
+                </p>
+                <p className="mt-2 text-4xl font-light text-emerald-400">
+                  {loading && !data ? "—" : data?.realtime.activeUsers ?? 0}
+                </p>
+              </div>
+              <div className="md:col-span-2 rounded-2xl border border-white/10 bg-[#181b18] p-6">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-sm font-medium text-white/80">
+                    Usuários ativos por minuto (últimos 30 min)
+                  </h2>
+                  <span className="text-xs text-white/40">Tempo real</span>
+                </div>
+                <div className="flex h-28 items-end gap-1 pt-2">
+                  {(data?.realtime.minutes ?? []).map((m) => {
+                    const h =
+                      m.users === 0
+                        ? 4
+                        : Math.max(12, Math.round((m.users / maxMinuteUsers) * 100));
+                    return (
                       <div
-                        style={{ height: `${heightPct}%` }}
-                        className="w-full max-w-[26px] rounded-t bg-[#c5a880]/80 group-hover:bg-[#c5a880] transition-all"
-                      />
-                    </div>
-                    <span className="text-[10px] text-white/40 hidden sm:block">
-                      {d.date}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* Bottom Grid: Sources, Pages, Devices */}
-        <section className="grid gap-6 md:grid-cols-3">
-          {/* Origem do tráfego */}
-          <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
-            <h2 className="mb-4 text-sm font-medium text-white/80">
-              Origem do tráfego
-            </h2>
-            {!data || data.sources.length === 0 ? (
-              <p className="text-xs text-white/40">Sem dados no período.</p>
-            ) : (
-              <ul className="space-y-3 text-sm">
-                {data.sources.map((s) => (
-                  <li
-                    key={s.source}
-                    className="flex items-center justify-between border-b border-white/5 pb-2 last:border-0 last:pb-0"
-                  >
-                    <span className="truncate text-white/80 pr-2">{s.source}</span>
-                    <span className="text-xs text-[#c5a880] shrink-0">
-                      {s.sessions} sessões
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {/* Páginas mais acessadas */}
-          <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
-            <h2 className="mb-4 text-sm font-medium text-white/80">
-              Páginas mais acessadas
-            </h2>
-            {!data || data.pages.length === 0 ? (
-              <p className="text-xs text-white/40">Sem dados no período.</p>
-            ) : (
-              <ul className="space-y-3 text-sm">
-                {data.pages.map((p) => (
-                  <li
-                    key={p.path}
-                    className="flex items-center justify-between border-b border-white/5 pb-2 last:border-0 last:pb-0"
-                  >
-                    <span className="truncate text-white/80 pr-2">{p.path}</span>
-                    <span className="text-xs text-[#c5a880] shrink-0">
-                      {p.views} views
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {/* Dispositivos */}
-          <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
-            <h2 className="mb-4 text-sm font-medium text-white/80">
-              Dispositivos
-            </h2>
-            {!data || data.devices.length === 0 ? (
-              <p className="text-xs text-white/40">Sem dados no período.</p>
-            ) : (
-              <div className="space-y-4">
-                {data.devices.map((dev) => {
-                  const pct = Math.round((dev.users / totalDeviceUsers) * 100);
-                  return (
-                    <div key={dev.device}>
-                      <div className="mb-1 flex justify-between text-xs">
-                        <span className="text-white/80">
-                          {DEVICE_LABELS[dev.device] || dev.device}
-                        </span>
-                        <span className="text-white/50">
-                          {dev.users} ({pct}%)
-                        </span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                        key={m.label}
+                        title={`${m.label}: ${m.users} usuário(s)`}
+                        className="flex flex-1 flex-col items-center justify-end h-full"
+                      >
                         <div
-                          style={{ width: `${pct}%` }}
-                          className="h-full rounded-full bg-[#c5a880]"
+                          style={{ height: `${h}%` }}
+                          className={`w-full rounded-t ${
+                            m.users > 0 ? "bg-emerald-400" : "bg-white/10"
+                          }`}
                         />
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
+                <div className="mt-1 flex justify-between text-[10px] text-white/40">
+                  <span>-29 min</span>
+                  <span>-15 min</span>
+                  <span>agora</span>
+                </div>
               </div>
-            )}
+            </section>
+
+            <section className="grid gap-6 md:grid-cols-3">
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
+                <h2 className="mb-4 text-sm font-medium text-white/80">
+                  Eventos em tempo real
+                </h2>
+                {!data || data.realtime.events.length === 0 ? (
+                  <p className="text-xs text-white/40">Sem eventos nos últimos 30 min.</p>
+                ) : (
+                  <ul className="space-y-3 text-sm">
+                    {data.realtime.events.map((ev) => (
+                      <li
+                        key={ev.name}
+                        className="flex items-center justify-between border-b border-white/5 pb-2 last:border-0 last:pb-0"
+                      >
+                        <span className="truncate text-white/80 pr-2">{ev.name}</span>
+                        <span className="text-xs text-emerald-400 shrink-0">
+                          {ev.count}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
+                <h2 className="mb-4 text-sm font-medium text-white/80">
+                  Páginas em tempo real
+                </h2>
+                {!data || data.realtime.pages.length === 0 ? (
+                  <p className="text-xs text-white/40">Sem visualizações nos últimos 30 min.</p>
+                ) : (
+                  <ul className="space-y-3 text-sm">
+                    {data.realtime.pages.map((p) => (
+                      <li
+                        key={p.title}
+                        className="flex items-center justify-between border-b border-white/5 pb-2 last:border-0 last:pb-0"
+                      >
+                        <span className="truncate text-white/80 pr-2">{p.title}</span>
+                        <span className="text-xs text-emerald-400 shrink-0">
+                          {p.views}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
+                <h2 className="mb-4 text-sm font-medium text-white/80">
+                  Cidades em tempo real
+                </h2>
+                {!data || data.realtime.cities.length === 0 ? (
+                  <p className="text-xs text-white/40">Sem localização nos últimos 30 min.</p>
+                ) : (
+                  <ul className="space-y-3 text-sm">
+                    {data.realtime.cities.map((c) => (
+                      <li
+                        key={c.city}
+                        className="flex items-center justify-between border-b border-white/5 pb-2 last:border-0 last:pb-0"
+                      >
+                        <span className="truncate text-white/80 pr-2">{c.city}</span>
+                        <span className="text-xs text-emerald-400 shrink-0">
+                          {c.users}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
           </div>
-        </section>
+        ) : (
+          <>
+            {/* KPI Cards */}
+            <section className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-7">
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
+                <p className="text-xs text-white/50">Visitantes</p>
+                <p className="mt-2 text-2xl font-light text-[#c5a880]">
+                  {loading && !data ? "—" : data?.summary.activeUsers.toLocaleString("pt-BR") ?? 0}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
+                <p className="text-xs text-white/50">Novos</p>
+                <p className="mt-2 text-2xl font-light">
+                  {loading && !data ? "—" : data?.summary.newUsers.toLocaleString("pt-BR") ?? 0}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
+                <p className="text-xs text-white/50">Visualizações</p>
+                <p className="mt-2 text-2xl font-light">
+                  {loading && !data ? "—" : data?.summary.pageViews.toLocaleString("pt-BR") ?? 0}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
+                <p className="text-xs text-white/50">Sessões</p>
+                <p className="mt-2 text-2xl font-light">
+                  {loading && !data ? "—" : data?.summary.sessions.toLocaleString("pt-BR") ?? 0}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
+                <p className="text-xs text-white/50">Eventos</p>
+                <p className="mt-2 text-2xl font-light">
+                  {loading && !data ? "—" : data?.summary.eventCount.toLocaleString("pt-BR") ?? 0}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-4">
+                <p className="text-xs text-white/50">Tempo médio</p>
+                <p className="mt-2 text-2xl font-light">
+                  {loading && !data ? "—" : formatDuration(data?.summary.avgSessionDuration ?? 0)}
+                </p>
+              </div>
+              <div className="col-span-2 sm:col-span-1 rounded-2xl border border-white/10 bg-[#181b18] p-4">
+                <p className="text-xs text-white/50">Rejeição</p>
+                <p className="mt-2 text-2xl font-light">
+                  {loading && !data ? "—" : formatPercent(data?.summary.bounceRate ?? 0)}
+                </p>
+              </div>
+            </section>
+
+            {/* Daily Chart */}
+            <section className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-sm font-medium text-white/80">
+                  Visualizações por dia (últimos {days} dias)
+                </h2>
+                <span className="text-xs text-white/40">GA4</span>
+              </div>
+
+              {!data || data.daily.length === 0 ? (
+                <p className="py-12 text-center text-sm text-white/40">
+                  {loading
+                    ? "Carregando gráfico..."
+                    : "Ainda não há dados históricos neste período. Use a aba Tempo real acima para ver acessos imediatos."}
+                </p>
+              ) : (
+                <div className="flex h-48 items-end gap-1.5 overflow-x-auto pt-4">
+                  {data.daily.map((d) => {
+                    const heightPct = Math.max(4, Math.round((d.views / maxDailyViews) * 100));
+                    return (
+                      <div
+                        key={d.date}
+                        className="group flex flex-1 min-w-[14px] flex-col items-center gap-1.5"
+                        title={`${d.date}: ${d.views} visualizações (${d.users} visitantes)`}
+                      >
+                        <div className="relative flex w-full flex-1 items-end justify-center">
+                          <div
+                            style={{ height: `${heightPct}%` }}
+                            className="w-full max-w-[26px] rounded-t bg-[#c5a880]/80 group-hover:bg-[#c5a880] transition-all"
+                          />
+                        </div>
+                        <span className="text-[10px] text-white/40 hidden sm:block">
+                          {d.date}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* Bottom Grid */}
+            <section className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
+                <h2 className="mb-4 text-sm font-medium text-white/80">
+                  Origem do tráfego
+                </h2>
+                {!data || data.sources.length === 0 ? (
+                  <p className="text-xs text-white/40">Sem dados no período.</p>
+                ) : (
+                  <ul className="space-y-3 text-sm">
+                    {data.sources.map((s) => (
+                      <li
+                        key={s.source}
+                        className="flex items-center justify-between border-b border-white/5 pb-2 last:border-0 last:pb-0"
+                      >
+                        <span className="truncate text-white/80 pr-2">{s.source}</span>
+                        <span className="text-xs text-[#c5a880] shrink-0">
+                          {s.sessions} sessões
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
+                <h2 className="mb-4 text-sm font-medium text-white/80">
+                  Páginas mais acessadas
+                </h2>
+                {!data || data.pages.length === 0 ? (
+                  <p className="text-xs text-white/40">Sem dados no período.</p>
+                ) : (
+                  <ul className="space-y-3 text-sm">
+                    {data.pages.map((p) => (
+                      <li
+                        key={p.path}
+                        className="flex items-center justify-between border-b border-white/5 pb-2 last:border-0 last:pb-0"
+                      >
+                        <span className="truncate text-white/80 pr-2">{p.path}</span>
+                        <span className="text-xs text-[#c5a880] shrink-0">
+                          {p.views} views
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
+                <h2 className="mb-4 text-sm font-medium text-white/80">
+                  Dispositivos
+                </h2>
+                {!data || data.devices.length === 0 ? (
+                  <p className="text-xs text-white/40">Sem dados no período.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {data.devices.map((dev) => {
+                      const pct = Math.round((dev.users / totalDeviceUsers) * 100);
+                      return (
+                        <div key={dev.device}>
+                          <div className="mb-1 flex justify-between text-xs">
+                            <span className="text-white/80">
+                              {DEVICE_LABELS[dev.device] || dev.device}
+                            </span>
+                            <span className="text-white/50">
+                              {dev.users} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                            <div
+                              style={{ width: `${pct}%` }}
+                              className="h-full rounded-full bg-[#c5a880]"
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
+                <h2 className="mb-4 text-sm font-medium text-white/80">
+                  Principais cidades
+                </h2>
+                {!data || data.cities.length === 0 ? (
+                  <p className="text-xs text-white/40">Sem dados no período.</p>
+                ) : (
+                  <ul className="space-y-3 text-sm">
+                    {data.cities.map((c) => (
+                      <li
+                        key={c.city}
+                        className="flex items-center justify-between border-b border-white/5 pb-2 last:border-0 last:pb-0"
+                      >
+                        <span className="truncate text-white/80 pr-2">{c.city}</span>
+                        <span className="text-xs text-[#c5a880] shrink-0">
+                          {c.users} visitantes
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6 md:col-span-2">
+                <h2 className="mb-4 text-sm font-medium text-white/80">
+                  Eventos registrados
+                </h2>
+                {!data || data.events.length === 0 ? (
+                  <p className="text-xs text-white/40">Sem dados no período.</p>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {data.events.map((ev) => (
+                      <div
+                        key={ev.name}
+                        className="flex items-center justify-between rounded-lg border border-white/5 bg-[#111311] px-3.5 py-2.5 text-sm"
+                      >
+                        <span className="truncate text-white/80 pr-2">{ev.name}</span>
+                        <span className="text-xs text-[#c5a880] shrink-0">
+                          {ev.count.toLocaleString("pt-BR")}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          </>
+        )}
       </div>
     </main>
   );
