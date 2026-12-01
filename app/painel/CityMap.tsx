@@ -1,0 +1,159 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+interface CityItem {
+  city: string;
+  users: number;
+}
+
+declare global {
+  interface Window {
+    L?: {
+      map: (el: HTMLElement, opts: Record<string, unknown>) => {
+        setView: (coords: [number, number], zoom: number) => void;
+        remove: () => void;
+      };
+      tileLayer: (url: string, opts: Record<string, unknown>) => {
+        addTo: (map: unknown) => void;
+      };
+      circleMarker: (
+        coords: [number, number],
+        opts: Record<string, unknown>
+      ) => {
+        bindTooltip: (text: string) => { addTo: (map: unknown) => void };
+      };
+    };
+  }
+}
+
+const geoCache = new Map<string, [number, number] | null>();
+
+async function geocodeCity(city: string): Promise<[number, number] | null> {
+  if (!city || city === "(not set)" || city === "(não definida)") return null;
+  if (geoCache.has(city)) return geoCache.get(city) ?? null;
+
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
+        city
+      )}`
+    );
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      const coords: [number, number] = [
+        parseFloat(data[0].lat),
+        parseFloat(data[0].lon),
+      ];
+      geoCache.set(city, coords);
+      return coords;
+    }
+  } catch {
+    // ignore geocoding errors
+  }
+  geoCache.set(city, null);
+  return null;
+}
+
+export default function CityMap({
+  cities,
+  accentColor = "#c5a880",
+}: {
+  cities: CityItem[];
+  accentColor?: string;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<{ remove: () => void } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function init() {
+      if (!document.getElementById("leaflet-css")) {
+        const link = document.createElement("link");
+        link.id = "leaflet-css";
+        link.rel = "stylesheet";
+        link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+        document.head.appendChild(link);
+      }
+
+      if (!window.L) {
+        await new Promise<void>((resolve) => {
+          const existing = document.getElementById("leaflet-js");
+          if (existing) {
+            existing.addEventListener("load", () => resolve());
+            return;
+          }
+          const script = document.createElement("script");
+          script.id = "leaflet-js";
+          script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+          script.onload = () => resolve();
+          document.body.appendChild(script);
+        });
+      }
+
+      if (cancelled || !containerRef.current || !window.L) return;
+
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+
+      const map = window.L.map(containerRef.current, {
+        center: [-22.41, -42.96],
+        zoom: 4,
+        zoomControl: true,
+        attributionControl: false,
+      });
+      mapRef.current = map;
+
+      window.L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+        { maxZoom: 18 }
+      ).addTo(map);
+
+      const resolved: { coords: [number, number]; item: CityItem }[] = [];
+      for (const item of cities.slice(0, 10)) {
+        const coords = await geocodeCity(item.city);
+        if (coords && !cancelled) {
+          resolved.push({ coords, item });
+        }
+      }
+
+      if (cancelled || !window.L) return;
+
+      for (const { coords, item } of resolved) {
+        window.L.circleMarker(coords, {
+          radius: Math.min(16, 6 + item.users * 2),
+          color: accentColor,
+          fillColor: accentColor,
+          fillOpacity: 0.65,
+          weight: 2,
+        })
+          .bindTooltip(`${item.city}: ${item.users} visitante(s)`)
+          .addTo(map);
+      }
+
+      if (resolved.length > 0) {
+        map.setView(resolved[0].coords, 6);
+      }
+    }
+
+    init();
+
+    return () => {
+      cancelled = true;
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+    };
+  }, [cities, accentColor]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="h-64 w-full rounded-xl overflow-hidden border border-white/10 bg-[#0b0d0b]"
+    />
+  );
+}
