@@ -40,7 +40,7 @@ export async function GET(request: Request) {
   try {
     const client = getClient();
 
-    const [summaryRes, dailyRes, pagesRes, sourcesRes, devicesRes] =
+    const [summaryRes, dailyRes, pagesRes, sourcesRes, devicesRes, realtimeRes] =
       await Promise.all([
         client.runReport({
           property,
@@ -83,6 +83,12 @@ export async function GET(request: Request) {
           metrics: [{ name: "activeUsers" }],
           orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }],
         }),
+        client
+          .runRealtimeReport({
+            property,
+            metrics: [{ name: "activeUsers" }],
+          })
+          .catch(() => [{ rows: [] }]),
       ]);
 
     const summaryRow = summaryRes[0].rows?.[0]?.metricValues ?? [];
@@ -124,8 +130,13 @@ export async function GET(request: Request) {
       users: Number(row.metricValues?.[0]?.value ?? 0),
     }));
 
+    const realtimeUsers = Number(
+      realtimeRes[0].rows?.[0]?.metricValues?.[0]?.value ?? 0
+    );
+
     return NextResponse.json({
       days,
+      realtimeUsers,
       summary,
       daily,
       pages,

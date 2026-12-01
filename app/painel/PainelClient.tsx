@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 
 interface AnalyticsData {
   days: number;
+  realtimeUsers: number;
   summary: {
     activeUsers: number;
     pageViews: number;
@@ -194,6 +195,13 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-3 py-1.5 text-xs text-emerald-300">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>
+                {loading && !data ? "—" : data?.realtimeUsers ?? 0} online agora
+              </span>
+            </div>
+
             <div className="flex rounded-lg border border-white/10 bg-[#181b18] p-1">
               {([7, 30, 90] as const).map((p) => (
                 <button
