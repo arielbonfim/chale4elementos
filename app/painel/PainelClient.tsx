@@ -492,15 +492,6 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                   {loading && !data ? "—" : formatPercent(data?.summary.bounceRate ?? 0)}
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6 md:col-span-2 lg:col-span-3">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-sm font-medium text-white/80">
-                    Mapa de visitantes (últimos {days} dias)
-                  </h2>
-                  <span className="text-xs text-white/40">OpenStreetMap</span>
-                </div>
-                <CityMap cities={data?.cities ?? []} accentColor="#c5a880" />
-              </div>
             </section>
 
             {/* Daily Chart */}
@@ -542,15 +533,6 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                   })}
                 </div>
               )}
-              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6 md:col-span-2 lg:col-span-3">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-sm font-medium text-white/80">
-                    Mapa de visitantes (últimos {days} dias)
-                  </h2>
-                  <span className="text-xs text-white/40">OpenStreetMap</span>
-                </div>
-                <CityMap cities={data?.cities ?? []} accentColor="#c5a880" />
-              </div>
             </section>
 
             {/* Bottom Grid */}
