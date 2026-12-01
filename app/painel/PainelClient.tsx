@@ -58,10 +58,11 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
   const [days, setDays] = useState<7 | 30 | 90>(30);
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<string>("");
   const [fetchError, setFetchError] = useState("");
 
-  const loadAnalytics = useCallback(async (period: number) => {
-    setLoading(true);
+  const loadAnalytics = useCallback(async (period: number, silent = false) => {
+    if (!silent) setLoading(true);
     setFetchError("");
     try {
       const res = await fetch(`/api/painel/analytics?days=${period}`);
@@ -71,22 +72,33 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
       }
       const json = await res.json();
       if (!res.ok) {
-        setFetchError(json.error || "Erro ao carregar estatísticas.");
+        if (!silent) setFetchError(json.error || "Erro ao carregar estatísticas.");
         return;
       }
       setData(json);
+      setLastUpdated(
+        new Date().toLocaleTimeString("pt-BR", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        })
+      );
     } catch {
-      setFetchError("Não foi possível conectar ao servidor.");
+      if (!silent) setFetchError("Não foi possível conectar ao servidor.");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (authed) {
-      loadAnalytics(days);
-    }
-  }, [authed, days, loadAnalytics]);
+    if (!authed) return;
+    loadAnalytics(days);
+    const intervalMs = tab === "realtime" ? 15000 : 60000;
+    const timer = setInterval(() => {
+      loadAnalytics(days, true);
+    }, intervalMs);
+    return () => clearInterval(timer);
+  }, [authed, days, tab, loadAnalytics]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -204,6 +216,11 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
             <h1 className="mt-1 text-2xl md:text-3xl font-light tracking-tight">
               Estatísticas do Site
             </h1>
+            {lastUpdated && (
+              <p className="mt-1 text-xs text-white/40">
+                Última atualização: {lastUpdated}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
