@@ -7,21 +7,30 @@ interface CityItem {
   users: number;
 }
 
+interface LeafletLayerGroup {
+  clearLayers: () => void;
+  addTo: (map: unknown) => LeafletLayerGroup;
+}
+
+interface LeafletMap {
+  setView: (coords: [number, number], zoom: number) => void;
+  remove: () => void;
+}
+
 declare global {
   interface Window {
     L?: {
-      map: (el: HTMLElement, opts: Record<string, unknown>) => {
-        setView: (coords: [number, number], zoom: number) => void;
-        remove: () => void;
-      };
-      tileLayer: (url: string, opts: Record<string, unknown>) => {
-        addTo: (map: unknown) => void;
-      };
+      map: (el: HTMLElement, opts: Record<string, unknown>) => LeafletMap;
+      tileLayer: (
+        url: string,
+        opts: Record<string, unknown>
+      ) => { addTo: (map: unknown) => void };
+      layerGroup: () => LeafletLayerGroup;
       circleMarker: (
         coords: [number, number],
         opts: Record<string, unknown>
       ) => {
-        bindTooltip: (text: string) => { addTo: (map: unknown) => void };
+        bindTooltip: (text: string) => { addTo: (layer: unknown) => void };
       };
     };
   }
@@ -71,12 +80,14 @@ export default function CityMap({
   accentColor?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<{ remove: () => void } | null>(null);
+  const mapRef = useRef<LeafletMap | null>(null);
+  const markersLayerRef = useRef<LeafletLayerGroup | null>(null);
+  const hasCenteredRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function init() {
+    async function updateMap() {
       if (!document.getElementById("leaflet-css")) {
         const link = document.createElement("link");
         link.id = "leaflet-css";
@@ -102,23 +113,21 @@ export default function CityMap({
 
       if (cancelled || !containerRef.current || !window.L) return;
 
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
+      if (!mapRef.current) {
+        const map = window.L.map(containerRef.current, {
+          center: [-22.41, -42.96],
+          zoom: 4,
+          zoomControl: true,
+          attributionControl: false,
+        });
+        mapRef.current = map;
+
+        window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 18,
+        }).addTo(map);
+
+        markersLayerRef.current = window.L.layerGroup().addTo(map);
       }
-
-      const map = window.L.map(containerRef.current, {
-        center: [-22.41, -42.96],
-        zoom: 4,
-        zoomControl: true,
-        attributionControl: false,
-      });
-      mapRef.current = map;
-
-      window.L.tileLayer(
-        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-        { maxZoom: 18 }
-      ).addTo(map);
 
       const resolved: { coords: [number, number]; item: CityItem }[] = [];
       for (const item of cities.slice(0, 10)) {
@@ -128,8 +137,9 @@ export default function CityMap({
         }
       }
 
-      if (cancelled || !window.L) return;
+      if (cancelled || !window.L || !markersLayerRef.current) return;
 
+      markersLayerRef.current.clearLayers();
       for (const { coords, item } of resolved) {
         window.L.circleMarker(coords, {
           radius: Math.min(16, 6 + item.users * 2),
@@ -139,24 +149,32 @@ export default function CityMap({
           weight: 2,
         })
           .bindTooltip(`${item.city}: ${item.users} visitante(s)`)
-          .addTo(map);
+          .addTo(markersLayerRef.current);
       }
 
-      if (resolved.length > 0) {
-        map.setView(resolved[0].coords, 6);
+      if (!hasCenteredRef.current && resolved.length > 0 && mapRef.current) {
+        mapRef.current.setView(resolved[0].coords, 6);
+        hasCenteredRef.current = true;
       }
     }
 
-    init();
+    updateMap();
 
     return () => {
       cancelled = true;
+    };
+  }, [cities, accentColor]);
+
+  useEffect(() => {
+    return () => {
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
+        markersLayerRef.current = null;
+        hasCenteredRef.current = false;
       }
     };
-  }, [cities, accentColor]);
+  }, []);
 
   return (
     <div
