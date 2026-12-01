@@ -336,15 +336,6 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                   <span>agora</span>
                 </div>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6 md:col-span-2 lg:col-span-3">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-sm font-medium text-white/80">
-                    Mapa de visitantes (últimos {days} dias)
-                  </h2>
-                  <span className="text-xs text-white/40">OpenStreetMap</span>
-                </div>
-                <CityMap cities={data?.cities ?? []} accentColor="#c5a880" />
-              </div>
             </section>
 
             <section className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
@@ -355,15 +346,6 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                 <span className="text-xs text-white/40">OpenStreetMap</span>
               </div>
               <CityMap cities={data?.realtime.cities ?? []} accentColor="#34d399" />
-              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6 md:col-span-2 lg:col-span-3">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-sm font-medium text-white/80">
-                    Mapa de visitantes (últimos {days} dias)
-                  </h2>
-                  <span className="text-xs text-white/40">OpenStreetMap</span>
-                </div>
-                <CityMap cities={data?.cities ?? []} accentColor="#c5a880" />
-              </div>
             </section>
 
             <section className="grid gap-6 md:grid-cols-3">
@@ -434,15 +416,6 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                     ))}
                   </ul>
                 )}
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6 md:col-span-2 lg:col-span-3">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-sm font-medium text-white/80">
-                    Mapa de visitantes (últimos {days} dias)
-                  </h2>
-                  <span className="text-xs text-white/40">OpenStreetMap</span>
-                </div>
-                <CityMap cities={data?.cities ?? []} accentColor="#c5a880" />
               </div>
             </section>
           </div>
