@@ -78,6 +78,14 @@ export async function GET(request: Request) {
         property,
         dateRanges: [dateRange],
         dimensions: [{ name: "pagePath" }],
+        dimensionFilter: {
+          notExpression: {
+            filter: {
+              fieldName: "pagePath",
+              stringFilter: { matchType: "BEGINS_WITH", value: "/painel" },
+            },
+          },
+        },
         metrics: [
           { name: "screenPageViews" },
           { name: "activeUsers" },
@@ -115,7 +123,7 @@ export async function GET(request: Request) {
         dimensions: [{ name: "eventName" }],
         metrics: [{ name: "eventCount" }],
         orderBys: [{ metric: { metricName: "eventCount" }, desc: true }],
-        limit: 10,
+        limit: 25,
       }),
       client
         .runRealtimeReport({
@@ -208,10 +216,24 @@ export async function GET(request: Request) {
       users: Number(row.metricValues?.[0]?.value ?? 0),
     }));
 
-    const events = (eventsRes[0].rows ?? []).map((row) => ({
+    const allEvents = (eventsRes[0].rows ?? []).map((row) => ({
       name: row.dimensionValues?.[0]?.value ?? "",
       count: Number(row.metricValues?.[0]?.value ?? 0),
     }));
+
+    const sections = allEvents
+      .filter((e) => e.name.startsWith("secao_"))
+      .map((e) => ({
+        name: e.name
+          .replace(/^secao_/, "")
+          .replace(/_/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase()),
+        views: e.count,
+      }));
+
+    const events = allEvents
+      .filter((e) => !e.name.startsWith("secao_"))
+      .slice(0, 10);
 
     const realtimeUsers = Number(
       realtimeRes[0].rows?.[0]?.metricValues?.[0]?.value ?? 0
@@ -258,6 +280,7 @@ export async function GET(request: Request) {
       summary,
       daily,
       pages,
+      sections,
       sources,
       devices,
       cities,

@@ -8,6 +8,16 @@ declare global {
   }
 }
 
+function toSlug(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 32);
+}
+
 export default function AnalyticsTracker() {
   useEffect(() => {
     if (window.location.pathname.startsWith("/painel")) return;
@@ -48,10 +58,14 @@ export default function AnalyticsTracker() {
     const seen = new Set<string>();
     const enteredAt = new Map<string, number>();
 
-    const getSectionId = (el: Element, idx: number) =>
-      el.getAttribute("id") ||
-      el.getAttribute("data-section") ||
-      `section-${idx + 1}`;
+    const getSectionSlug = (el: Element, idx: number) => {
+      const raw =
+        el.getAttribute("id") ||
+        el.getAttribute("data-section") ||
+        el.querySelector("h1, h2, h3")?.textContent?.trim() ||
+        `secao_${idx + 1}`;
+      return toSlug(raw) || `secao_${idx + 1}`;
+    };
 
     const sections = Array.from(document.querySelectorAll("section"));
     const observer = new IntersectionObserver(
@@ -59,26 +73,26 @@ export default function AnalyticsTracker() {
         const now = Date.now();
         for (const entry of entries) {
           const idx = sections.indexOf(entry.target as HTMLElement);
-          const id = getSectionId(entry.target, idx);
+          const slug = getSectionSlug(entry.target, idx);
           if (entry.isIntersecting) {
-            if (!seen.has(id)) {
-              seen.add(id);
-              sendEvent("section_view", { section_id: id });
+            if (!seen.has(slug)) {
+              seen.add(slug);
+              sendEvent(`secao_${slug}`, { section_id: slug });
             }
-            enteredAt.set(id, now);
-          } else if (enteredAt.has(id)) {
-            const ms = now - (enteredAt.get(id) ?? now);
-            enteredAt.delete(id);
+            enteredAt.set(slug, now);
+          } else if (enteredAt.has(slug)) {
+            const ms = now - (enteredAt.get(slug) ?? now);
+            enteredAt.delete(slug);
             if (ms >= 1000) {
               sendEvent("section_engagement", {
-                section_id: id,
+                section_id: slug,
                 engagement_time_msec: ms,
               });
             }
           }
         }
       },
-      { threshold: 0.4 }
+      { threshold: 0.35 }
     );
 
     sections.forEach((sec) => observer.observe(sec));
@@ -86,11 +100,11 @@ export default function AnalyticsTracker() {
     const onHide = () => {
       if (document.visibilityState === "hidden") {
         const now = Date.now();
-        enteredAt.forEach((start, id) => {
+        enteredAt.forEach((start, slug) => {
           const ms = now - start;
           if (ms >= 1000) {
             sendEvent("section_engagement", {
-              section_id: id,
+              section_id: slug,
               engagement_time_msec: ms,
             });
           }

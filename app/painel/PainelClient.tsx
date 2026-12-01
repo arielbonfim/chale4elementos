@@ -25,6 +25,7 @@ interface AnalyticsData {
   };
   daily: { date: string; users: number; views: number }[];
   pages: { path: string; views: number; users: number; avgTime?: number }[];
+  sections?: { name: string; views: number }[];
   sources: { source: string; sessions: number; users: number }[];
   devices: { device: string; users: number }[];
   cities: { city: string; users: number }[];
@@ -690,24 +691,21 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
 
               <div className="rounded-2xl border border-white/10 bg-[#181b18] p-6">
                 <h2 className="mb-4 text-sm font-medium text-white/80 flex items-center">
-                  {t.topPages}
-                  <HelpTip text={t.tips.pages} />
+                  {t.topSections}
+                  <HelpTip text={t.tips.sections} />
                 </h2>
-                {!data || data.pages.length === 0 ? (
+                {!data || !data.sections || data.sections.length === 0 ? (
                   <p className="text-xs text-white/40">{t.noDataPeriod}</p>
                 ) : (
                   <ul className="space-y-3 text-sm">
-                    {data.pages.map((p) => (
+                    {data.sections.map((s) => (
                       <li
-                        key={p.path}
+                        key={s.name}
                         className="flex items-center justify-between border-b border-white/5 pb-2 last:border-0 last:pb-0"
                       >
-                        <span className="truncate text-white/80 pr-2">{p.path}</span>
+                        <span className="truncate text-white/80 pr-2">{s.name}</span>
                         <span className="text-xs text-[#c5a880] shrink-0">
-                          {p.views} {t.viewsUnit}
-                          {typeof p.avgTime === "number" && p.avgTime > 0
-                            ? ` · ${formatDuration(p.avgTime)}`
-                            : ""}
+                          {s.views} {t.viewsUnit}
                         </span>
                       </li>
                     ))}
