@@ -36,10 +36,18 @@ async function geocodeCity(city: string): Promise<[number, number] | null> {
   try {
     const res = await fetch(
       `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
-        city
+        `${city}, Centro, Brasil`
       )}`
     );
-    const data = await res.json();
+    let data = await res.json();
+    if (!Array.isArray(data) || data.length === 0) {
+      const fallback = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
+          city
+        )}`
+      );
+      data = await fallback.json();
+    }
     if (Array.isArray(data) && data.length > 0) {
       const coords: [number, number] = [
         parseFloat(data[0].lat),
