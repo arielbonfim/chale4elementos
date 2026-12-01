@@ -299,8 +299,13 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
   const currentTour = t.tour.steps[tourStep];
 
   return (
-    <main className="min-h-screen bg-[#111311] text-[#f4f1ea] px-4 py-8 md:px-8">
-      <div className="mx-auto max-w-6xl space-y-8">
+    <main className="min-h-screen bg-[#111311] text-[#f4f1ea] px-4 py-8 md:px-8 flex flex-col">
+      <div className="mx-auto w-full max-w-6xl space-y-8 flex-1">
+        {/* Promo Banner */}
+        <div className="rounded-xl border border-[#c5a880]/30 bg-[#c5a880]/10 px-4 py-3 text-center text-xs sm:text-sm text-[#f4f1ea]">
+          {t.promoBanner}
+        </div>
+
         {/* Header */}
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-6">
           <div>
@@ -798,6 +803,17 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
           </>
         )}
       </div>
+
+      <footer className="mx-auto mt-12 w-full max-w-6xl border-t border-white/10 pt-6 text-center text-xs text-white/40">
+        <a
+          href="https://bonfimsistemas.vercel.app/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-[#c5a880] transition"
+        >
+          {t.madeBy}
+        </a>
+      </footer>
 
       {/* Guided Tutorial Modal */}
       {tourOpen && currentTour && (
