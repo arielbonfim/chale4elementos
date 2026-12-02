@@ -303,11 +303,11 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
     <main className="min-h-screen bg-[#111311] text-[#f4f1ea] px-4 py-8 md:px-8 flex flex-col">
       <div className="mx-auto w-full max-w-6xl space-y-8 flex-1">
         {/* Promo Banner */}
-        <div className="rounded-2xl bg-gradient-to-r from-[#c5a880] to-[#d4ba94] px-5 py-4 shadow-lg text-center">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#111311]">
+        <div className="rounded-2xl bg-gradient-to-r from-[#c5a880] to-[#d4ba94] p-6 shadow-lg text-center">
+          <p className="text-base md:text-lg font-semibold text-[#111311]">
             {t.promoTitle}
           </p>
-          <p className="mt-1 text-xs sm:text-sm text-[#111311]/85">
+          <p className="mt-1 text-xs sm:text-sm text-[#111311]/80">
             {t.promoBanner}
           </p>
         </div>
