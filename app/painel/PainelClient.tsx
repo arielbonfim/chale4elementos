@@ -644,7 +644,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                     return (
                       <div
                         key={d.date}
-                        className="group flex flex-1 min-w-[14px] flex-col items-center gap-1.5"
+                        className="group flex h-full flex-1 min-w-[14px] flex-col items-center gap-1.5"
                         title={`${d.date}: ${d.views} ${t.viewsUnit} (${d.users} ${t.visitorsUnit})`}
                       >
                         <div className="relative flex w-full flex-1 items-end justify-center">
