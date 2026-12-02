@@ -26,6 +26,12 @@ export const TRANSLATIONS = {
     promoTitle: "Indique e ganhe 3 meses grátis • Válido até 20 de dezembro",
     promoBanner:
       "Indique nossos serviços para outro negócio e, se o contrato fechar, você não paga mensalidade por 3 meses.",
+    trafficTitle: "Quer multiplicar esses números e gerar mais leads todo dia?",
+    trafficBody:
+      "Unimos tráfego pago estratégico + conteúdo diário no feed para atrair clientes prontos para fechar com você.",
+    trafficCta: "Falar no WhatsApp",
+    trafficWhatsappMsg:
+      "Olá! Vi o painel do meu site e quero saber mais sobre o serviço de tráfego pago e conteúdo diário.",
     madeBy: "Feito por Bonfim",
     active30m: "Usuários ativos nos últimos 30 minutos",
     activePerMin: "Usuários ativos por minuto (últimos 30 min)",
@@ -132,6 +138,12 @@ export const TRANSLATIONS = {
     promoTitle: "Refer & get 3 months free • Valid until December 20",
     promoBanner:
       "Refer our services to another business and, once the deal closes, your next 3 months are on us.",
+    trafficTitle: "Ready to multiply these numbers and get more leads every day?",
+    trafficBody:
+      "We combine strategic paid traffic + daily feed content to bring ready-to-buy clients straight to you.",
+    trafficCta: "Chat on WhatsApp",
+    trafficWhatsappMsg:
+      "Hi! I saw my website analytics dashboard and I'd like to know more about paid traffic and daily content.",
     madeBy: "By Bonfim",
     active30m: "Active users in the last 30 minutes",
     activePerMin: "Active users per minute (last 30 min)",
