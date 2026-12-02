@@ -664,12 +664,12 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
             </section>
 
             {/* Paid Traffic + Daily Content Banner */}
-            <section className="rounded-2xl border border-[#c5a880]/30 bg-gradient-to-r from-[#181b18] via-[#1c201c] to-[#181b18] p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <section className="rounded-2xl bg-gradient-to-r from-[#c5a880] to-[#d4ba94] p-6 shadow-lg flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="max-w-2xl">
-                <h2 className="text-base md:text-lg font-medium text-[#c5a880]">
+                <h2 className="text-base md:text-lg font-semibold text-[#111311]">
                   {t.trafficTitle}
                 </h2>
-                <p className="mt-1 text-xs sm:text-sm text-white/75">
+                <p className="mt-1 text-xs sm:text-sm text-[#111311]/80">
                   {t.trafficBody}
                 </p>
               </div>
@@ -677,7 +677,7 @@ export default function PainelClient({ initialAuth }: { initialAuth: boolean }) 
                 href={`https://wa.me/5521992963658?text=${encodeURIComponent(t.trafficWhatsappMsg)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 inline-flex items-center justify-center rounded-lg bg-[#c5a880] px-5 py-2.5 text-xs sm:text-sm font-medium text-[#111311] hover:bg-[#d4ba94] transition"
+                className="shrink-0 inline-flex items-center justify-center rounded-lg bg-[#111311] px-5 py-2.5 text-xs sm:text-sm font-medium text-[#f4f1ea] hover:bg-[#181b18] transition"
               >
                 {t.trafficCta}
               </a>
